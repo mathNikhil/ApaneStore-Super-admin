@@ -47,6 +47,7 @@ export const adminTenantAPI = {
     getAll: () => apiRequest('/api/admin/tenants'),
     getById: (id) => apiRequest(`/api/admin/tenants/${id}`),
     toggleStatus: (id, action) => apiRequest(`/api/admin/tenants/${id}/toggle`, 'PUT', { action }),
+    setDemo: (id, isDemo) => apiRequest(`/api/admin/tenants/${id}/demo`, 'PUT', { isDemo }),
     delete: (id) => apiRequest(`/api/admin/tenants/${id}`, 'DELETE'),
 };
 
