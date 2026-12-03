@@ -46,6 +46,21 @@ const Tenants = () => {
         }
     };
 
+    const handleToggleDemo = async (tenant) => {
+        const makeDemo = !tenant.is_demo;
+        const msg = makeDemo
+            ? `Make "${tenant.company_name}" a DEMO tenant?\n\nEvery store they publish will be FREE (no payment).`
+            : `Remove demo status from "${tenant.company_name}"?\n\nTheir future stores will need payment.`;
+        if (window.confirm(msg)) {
+            try {
+                const result = await adminTenantAPI.setDemo(tenant.id, makeDemo);
+                if (result.success) fetchTenants();
+            } catch (error) {
+                console.error('Error changing demo status:', error);
+            }
+        }
+    };
+
     const handleDelete = async (id, name) => {
         if (window.confirm(`Are you sure you want to delete "${name}"?\n\nTheir account will be deactivated and they won't be able to log in. Revenue and payment records are preserved for compliance.`)) {
             try {
@@ -121,6 +136,7 @@ const Tenants = () => {
                                     <th style={styles.th}>Joined</th>
                                     <th style={styles.th}>Plan</th>
                                     <th style={styles.th}>Stores</th>
+                                    <th style={styles.th}>Demo</th>
                                     <th style={styles.th}>Status</th>
                                     <th style={styles.th}>Actions</th>
                                 </tr>
@@ -140,6 +156,17 @@ const Tenants = () => {
                                         </td>
                                         <td style={styles.td}><span style={styles.planBadge}>{tenant.subscription_tier || 'Trial'}</span></td>
                                         <td style={styles.td}>{tenant.store_count || 0}</td>
+                                        <td style={styles.td}>
+                                            <button
+                                                style={{ padding: '4px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600,
+                                                    background: tenant.is_demo ? 'rgba(52,152,219,0.18)' : 'rgba(142,142,142,0.15)',
+                                                    color: tenant.is_demo ? '#3498db' : '#8e9eab' }}
+                                                onClick={() => handleToggleDemo(tenant)}
+                                                title={tenant.is_demo ? 'Demo tenant: publishes for free. Click to remove.' : 'Click to make this a demo tenant'}
+                                            >
+                                                {tenant.is_demo ? 'DEMO: ON' : 'Off'}
+                                            </button>
+                                        </td>
                                         <td style={styles.td}>
                                             <span style={{
                                                 ...styles.statusBadge,
