@@ -11,6 +11,7 @@ const CLEANUP_REASONS = [
 ];
 const LEGAL_REASONS = [
     { value: 'illegal_activity', label: 'Illegal activity' },
+    { value: 'fraud_abuse', label: 'Fraud / abuse' },
     { value: 'legal_request', label: 'Legal / police / court request' },
     { value: 'policy_violation', label: 'Serious policy violation' },
     { value: 'other', label: 'Other (explain in the note)' },
@@ -57,10 +58,11 @@ const DeleteModal = ({ kind, name, onCancel, onConfirm }) => {
                 <label style={S.radio(type === 'legal')}>
                     <input type="radio" name="dtype" checked={type === 'legal'} onChange={() => { setType('legal'); setReason(''); }} />
                     <span>
-                        <b>Legal / illegal activity</b>
+                        <b>Block (illegal activity, fraud, abuse)</b>
                         <small style={S.small}>
-                            Goes offline now. Everything is kept (data, customers, images). Phone and email stay blocked.
-                            Kept until you remove it yourself.
+                            Goes offline now and cannot log in (they are told to write to hello@aapnaestore.com).
+                            Everything is kept (data, customers, images). Phone and email stay blocked.
+                            Only you can restore it, from the Recycle Bin.
                         </small>
                     </span>
                 </label>
