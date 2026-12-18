@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import API_BASE_URL from '../config/api';
+import CategoryInsights from '../components/CategoryInsights';
 
 const Dashboard = () => {
     const [stats, setStats] = useState({
@@ -11,6 +12,8 @@ const Dashboard = () => {
         revenue: '₹0', waActive: 0
     });
     const [loading, setLoading] = useState(true);
+    const [tenantList, setTenantList] = useState([]);
+    const [storeList, setStoreList] = useState([]);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -59,6 +62,8 @@ const Dashboard = () => {
                     ? '₹' + (totalRev / 100000).toFixed(1) + 'L'
                     : '₹' + totalRev.toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
+                setTenantList(tenants);
+                setStoreList(storeResult.success ? storeResult.data : []);
                 setStats({
                     totalTenants: tenants.length,
                     activeTenants: activeTenants,
@@ -132,6 +137,8 @@ const Dashboard = () => {
                         </div>
                     </div>
                 </div>
+
+                <CategoryInsights tenants={tenantList} stores={storeList} />
 
                 <div style={styles.quickActions}>
                     <h3>⚡ Quick Actions</h3>

@@ -4,6 +4,7 @@ import { adminTenantAPI, adminTrashAPI } from '../services/adminApi';
 import Sidebar from '../components/Sidebar';
 import DeleteModal from '../components/DeleteModal';
 import RecycleBin from '../components/RecycleBin';
+import { categoryKey, categoryLabel, categoryIcon } from '../config/categories';
 
 const Tenants = () => {
     const [tenants, setTenants] = useState([]);
@@ -164,6 +165,7 @@ const Tenants = () => {
                                     <th style={styles.th}>Company</th>
                                     <th style={styles.th}>Email</th>
                                     <th style={styles.th}>Phone</th>
+                                    <th style={styles.th}>Category</th>
                                     <th style={styles.th}>Joined</th>
                                     <th style={styles.th}>Plan</th>
                                     <th style={styles.th}>Stores</th>
@@ -182,6 +184,7 @@ const Tenants = () => {
                                         </td>
                                         <td style={styles.td}>{tenant.email}</td>
                                         <td style={styles.td}>{tenant.phone}</td>
+                                        <td style={styles.td}>{categoryIcon(categoryKey(tenant.business_type))} {categoryLabel(categoryKey(tenant.business_type))}</td>
                                         <td style={{color:'#8e9eab', fontSize:'12px'}}>
                                           {tenant.created_at ? new Date(tenant.created_at).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'}) : '—'}
                                         </td>
