@@ -48,14 +48,16 @@ export const adminTenantAPI = {
     getById: (id) => apiRequest(`/api/admin/tenants/${id}`),
     toggleStatus: (id, action) => apiRequest(`/api/admin/tenants/${id}/toggle`, 'PUT', { action }),
     setDemo: (id, isDemo) => apiRequest(`/api/admin/tenants/${id}/demo`, 'PUT', { isDemo }),
-    delete: (id) => apiRequest(`/api/admin/tenants/${id}`, 'DELETE'),
+    delete: (id, body) => apiRequest(`/api/admin/tenants/${id}`, 'DELETE', body),
+    restore: (id) => apiRequest(`/api/admin/tenants/${id}/restore`, 'POST', {}),
 };
 
 // Admin Stores
 export const adminStoreAPI = {
     getAll: () => apiRequest('/api/admin/stores'),
     getById: (id) => apiRequest(`/api/admin/stores/${id}`),
-    delete: (id) => apiRequest(`/api/admin/stores/${id}`, 'DELETE'),
+    delete: (id, body) => apiRequest(`/api/admin/stores/${id}`, 'DELETE', body),
+    restore: (id) => apiRequest(`/api/admin/stores/${id}/restore`, 'POST', {}),
 };
 
 // Admin Panels
@@ -84,4 +86,9 @@ export const platformCouponsAPI = {
     remove:         (id)     => apiRequest(`/api/admin/platform-coupons/${id}`, 'DELETE'),
     getClaims:      (id)     => apiRequest(`/api/admin/platform-coupons/${id}/claims`),
     claimForStore:  (storeId)=> apiRequest(`/api/admin/platform-coupons/claim-for-store/${storeId}`, 'POST'),
+};
+
+// Trash (deleted tenants and stores)
+export const adminTrashAPI = {
+    list: () => apiRequest('/api/admin/trash'),
 };

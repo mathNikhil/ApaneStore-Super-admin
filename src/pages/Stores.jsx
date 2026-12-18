@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { adminStoreAPI } from '../services/adminApi';
 import API_BASE_URL from '../config/api';
 import Sidebar from '../components/Sidebar';
+import DeleteModal from '../components/DeleteModal';
 
 const Stores = () => {
     const [stores, setStores] = useState([]);
     const [qrStatusMap, setQrStatusMap] = useState({}); // storeId -> bool
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [deleting, setDeleting] = useState(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -47,6 +49,14 @@ const Stores = () => {
             })
         );
         setQrStatusMap(Object.fromEntries(entries));
+    };
+
+    const confirmDelete = async (body) => {
+        const result = await adminStoreAPI.delete(deleting.id, body);
+        if (result.success) {
+            setDeleting(null);
+            fetchStores();
+        }
     };
 
     const filteredStores = stores.filter(store =>
@@ -132,10 +142,10 @@ const Stores = () => {
                                             <td style={styles.td}>
                                                 <span style={{
                                                     ...styles.statusBadge,
-                                                    background: store.store_type === 'service' ? 'rgba(99,102,241,0.15)' : 'rgba(16,185,129,0.15)',
-                                                    color: store.store_type === 'service' ? '#6366f1' : '#10b981'
+                                                    background: store.store_type === 'rental' ? 'rgba(249,115,22,0.15)' : store.store_type === 'service' ? 'rgba(99,102,241,0.15)' : 'rgba(16,185,129,0.15)',
+                                                    color: store.store_type === 'rental' ? '#ea580c' : store.store_type === 'service' ? '#6366f1' : '#10b981'
                                                 }}>
-                                                    {store.store_type === 'service' ? '🛎 Service' : '📦 Product'}
+                                                    {store.store_type === 'rental' ? '🔑 Rent & Sell' : store.store_type === 'service' ? '🛎 Service' : '📦 Product'}
                                                 </span>
                                             </td>
                                             <td style={styles.td}>
@@ -151,6 +161,9 @@ const Stores = () => {
                                                 <button style={styles.btnPrimary} onClick={() => navigate(`/stores/${store.id}`)}>
                                                     Configure
                                                 </button>
+                                                <button style={styles.btnDelete} onClick={() => setDeleting({ id: store.id, name: store.store_name })}>
+                                                    Delete
+                                                </button>
                                             </td>
                                         </tr>
                                     );
@@ -160,6 +173,9 @@ const Stores = () => {
                     </div>
                 )}
             </div>
+            {deleting && (
+                <DeleteModal kind="store" name={deleting.name} onCancel={() => setDeleting(null)} onConfirm={confirmDelete} />
+            )}
         </div>
     );
 };
@@ -178,6 +194,7 @@ const styles = {
     statusBadge: { padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '600', display: 'inline-block' },
     panelEnabled: { padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: '600', background: 'rgba(46,213,115,0.15)', color: '#2ecc71' },
     panelDisabled: { padding: '3px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: '600', background: 'rgba(231,76,60,0.15)', color: '#e74c3c' },
+    btnDelete: { padding: '6px 14px', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', background: '#e74c3c', color: '#fff', cursor: 'pointer', marginLeft: 6 },
     btnPrimary: { padding: '6px 14px', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', background: '#667eea', color: '#fff', cursor: 'pointer' },
     loading: { textAlign: 'center', padding: '40px', color: '#666' },
     qrActive: { padding: '4px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: '600', background: 'rgba(46,213,115,0.15)', color: '#2ecc71', display: 'inline-block' },

@@ -1,13 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminTenantAPI } from '../services/adminApi';
+import { adminTenantAPI, adminTrashAPI } from '../services/adminApi';
 import Sidebar from '../components/Sidebar';
+import DeleteModal from '../components/DeleteModal';
+import RecycleBin from '../components/RecycleBin';
 
 const Tenants = () => {
     const [tenants, setTenants] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
+    const [deleting, setDeleting] = useState(null);
+    const [tab, setTab] = useState('all');
+    const [bin, setBin] = useState({ tenants: [], stores: [], trash_days: 7 });
+    const [binLoading, setBinLoading] = useState(true);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -17,6 +23,7 @@ const Tenants = () => {
             return;
         }
         fetchTenants();
+        fetchBin();
     }, []);
 
     const fetchTenants = async () => {
@@ -31,6 +38,20 @@ const Tenants = () => {
             setLoading(false);
         }
     };
+
+    const fetchBin = async () => {
+        try {
+            const r = await adminTrashAPI.list();
+            if (r.success) setBin(r.data);
+        } catch (e) {
+            console.error('Error fetching recycle bin:', e);
+        } finally {
+            setBinLoading(false);
+        }
+    };
+
+    // After a restore both lists change
+    const reloadAll = async () => { await Promise.all([fetchTenants(), fetchBin()]); };
 
     const handleToggleStatus = async (id, currentStatus) => {
         const action = currentStatus === 'active' ? 'hide' : 'unhide';
@@ -61,16 +82,13 @@ const Tenants = () => {
         }
     };
 
-    const handleDelete = async (id, name) => {
-        if (window.confirm(`Are you sure you want to delete "${name}"?\n\nTheir account will be deactivated and they won't be able to log in. Revenue and payment records are preserved for compliance.`)) {
-            try {
-                const result = await adminTenantAPI.delete(id);
-                if (result.success) {
-                    fetchTenants();
-                }
-            } catch (error) {
-                console.error('Error deleting tenant:', error);
-            }
+    const handleDelete = (id, name) => setDeleting({ id, name });
+
+    const confirmDelete = async (body) => {
+        const result = await adminTenantAPI.delete(deleting.id, body);
+        if (result.success) {
+            setDeleting(null);
+            reloadAll();
         }
     };
 
@@ -107,6 +125,19 @@ const Tenants = () => {
                     <span style={{color:'#8e9eab'}}>{tenants.length} tenants</span>
                 </div>
 
+                <div style={styles.tabs}>
+                    <button style={{ ...styles.tab, ...(tab === 'all' ? styles.tabOn : {}) }} onClick={() => setTab('all')}>
+                        All tenants
+                    </button>
+                    <button style={{ ...styles.tab, ...(tab === 'bin' ? styles.tabOn : {}) }} onClick={() => setTab('bin')}>
+                        🗑️ Recycle Bin
+                        {(bin.tenants.length + bin.stores.length) > 0 && <span style={styles.tabBadge}>{bin.tenants.length + bin.stores.length}</span>}
+                    </button>
+                </div>
+
+                {tab === 'bin' ? (
+                    <RecycleBin data={bin} loading={binLoading} reload={reloadAll} />
+                ) : (<>
                 <div style={styles.searchBar}>
                     <input
                         type="text"
@@ -204,13 +235,21 @@ const Tenants = () => {
                         </table>
                     </div>
                 )}
+                </>)}
             </div>
+            {deleting && (
+                <DeleteModal kind="tenant" name={deleting.name} onCancel={() => setDeleting(null)} onConfirm={confirmDelete} />
+            )}
         </div>
     );
 };
 
 const styles = {
     container: { display: 'flex', minHeight: '100vh', background: '#f0f2f5' },
+    tabs: { display: 'flex', gap: 8, marginBottom: 18, borderBottom: '2px solid #e4e7ec' },
+    tab: { padding: '10px 18px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14, fontWeight: 600, color: '#667085', borderBottom: '3px solid transparent', marginBottom: -2, display: 'flex', alignItems: 'center', gap: 8 },
+    tabOn: { color: '#1a2332', borderBottom: '3px solid #2ecc71' },
+    tabBadge: { background: '#e74c3c', color: '#fff', borderRadius: 20, fontSize: 11, padding: '1px 8px', fontWeight: 700 },
     main: { flex: 1, padding: '30px', marginLeft: '260px' },
     header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' },
     searchBar: { display: 'flex', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' },
