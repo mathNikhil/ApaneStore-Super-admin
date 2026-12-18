@@ -48,7 +48,8 @@ const CategoryInsights = ({ tenants, stores }) => {
         const byTenant = new Map();
         ss.forEach(s => { if (!byTenant.has(s.tenant_id)) byTenant.set(s.tenant_id, []); byTenant.get(s.tenant_id).push(s); });
 
-        const cats = new Map();
+        // every category is listed, even with 0 tenants, so gaps are visible
+        const cats = new Map(PRIMARY_CATEGORY_KEYS.map(k => [k, { key: k, tenants: [], live: 0, draftOnly: 0, none: 0 }]));
         ts.forEach(t => {
             const k = categoryKey(t.business_type);
             if (!cats.has(k)) cats.set(k, { key: k, tenants: [], live: 0, draftOnly: 0, none: 0 });
@@ -56,7 +57,8 @@ const CategoryInsights = ({ tenants, stores }) => {
             c.tenants.push({ ...t, stores: mine });
             if (mine.some(isLive)) c.live++; else if (mine.length) c.draftOnly++; else c.none++;
         });
-        const catRows = [...cats.values()].sort((a, b) => b.tenants.length - a.tenants.length);
+        const order = new Map(PRIMARY_CATEGORY_KEYS.map((k, i) => [k, i]));
+        const catRows = [...cats.values()].sort((a, b) => (b.tenants.length - a.tenants.length) || ((order.has(a.key) ? order.get(a.key) : 99) - (order.has(b.key) ? order.get(b.key) : 99)));
 
         const types = new Map(Object.keys(STORE_TYPES).map(k => [k, { key: k, stores: [], live: 0, draft: 0 }]));
         const tName = new Map(ts.map(t => [t.id, t]));
@@ -130,14 +132,13 @@ const CategoryInsights = ({ tenants, stores }) => {
                                         <td style={S.tdR}>{c.draftOnly}</td>
                                         <td style={S.tdR}>{c.none}</td>
                                         <td style={{ ...S.tdR, color: weak ? '#b42318' : rate >= 50 ? '#067647' : '#344054', fontWeight: 700 }}>
-                                            {rate}%{weak ? ' ⚠️' : ''}
+                                            {c.tenants.length ? `${rate}%${weak ? ' ⚠️' : ''}` : '–'}
                                         </td>
                                         <td style={S.tdR}><TargetCell scope="category" k={c.key} /></td>
                                     </tr>
                                 );
                             })}
-                            {!data.catRows.length && <tr><td style={S.td} colSpan={7}>No tenants yet.</td></tr>}
-                        </tbody>
+                                                    </tbody>
                     </table>
                     {data.catRows.length > TOP_CATS && (() => {
                         const hidden = data.catRows.slice(TOP_CATS);
@@ -229,7 +230,7 @@ const CategoryInsights = ({ tenants, stores }) => {
                         <table style={S.table}>
                             {openCat ? (<>
                                 <thead><tr><th style={S.th}>Tenant</th><th style={S.th}>Phone</th><th style={S.th}>Joined</th><th style={S.th}>Stores</th></tr></thead>
-                                <tbody>{openCat.tenants.map(t => (
+                                <tbody>{!openCat.tenants.length && <tr><td style={S.td} colSpan={4}>No tenant has picked this category yet.</td></tr>}{openCat.tenants.map(t => (
                                     <tr key={t.id} style={S.row} onClick={() => navigate(`/tenants/${t.id}`)}>
                                         <td style={S.td}><b>{t.company_name}</b></td>
                                         <td style={S.td}>{t.phone || '—'}</td>
