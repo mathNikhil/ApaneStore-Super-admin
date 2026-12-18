@@ -9,6 +9,7 @@ const fmtDay = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'sh
 
 // Dashboard block: which business categories sign up, which of them actually go live,
 // and which store types are popular. Click a row to see the tenants / stores behind it.
+const TOP_CATS = 5;
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const isLive = (s) => s.status === 'published';
 const isDraft = (s) => s.status === 'draft';
@@ -16,6 +17,7 @@ const isDraft = (s) => s.status === 'draft';
 const CategoryInsights = ({ tenants, stores }) => {
     const navigate = useNavigate();
     const [hideDemo, setHideDemo] = useState(true);
+    const [showAllCats, setShowAllCats] = useState(false);
     const [open, setOpen] = useState(null); // { kind: 'category'|'type', key }
     const [targets, setTargets] = useState([]);
     const [targetErr, setTargetErr] = useState('');
@@ -114,7 +116,7 @@ const CategoryInsights = ({ tenants, stores }) => {
                             <th style={S.thR}>🎯 Target</th>
                         </tr></thead>
                         <tbody>
-                            {data.catRows.map(c => {
+                            {(showAllCats ? data.catRows : data.catRows.slice(0, TOP_CATS)).map(c => {
                                 const rate = pct(c.live, c.tenants.length);
                                 const weak = c.tenants.length >= 3 && rate < 25;
                                 return (
@@ -137,6 +139,15 @@ const CategoryInsights = ({ tenants, stores }) => {
                             {!data.catRows.length && <tr><td style={S.td} colSpan={7}>No tenants yet.</td></tr>}
                         </tbody>
                     </table>
+                    {data.catRows.length > TOP_CATS && (() => {
+                        const hidden = data.catRows.slice(TOP_CATS);
+                        const hiddenWeak = hidden.filter(c => c.tenants.length >= 3 && pct(c.live, c.tenants.length) < 25).length;
+                        return (
+                            <button type="button" data-testid="cat-more" style={S.moreBtn} onClick={() => setShowAllCats(v => !v)}>
+                                {showAllCats ? 'Show top 5 only' : `More (${hidden.length} more categories${hiddenWeak ? `, ${hiddenWeak} need help ⚠️` : ''})`}
+                            </button>
+                        );
+                    })()}
                     <div style={S.note}>⚠️ = 3 or more tenants but fewer than 1 in 4 has gone live. Those categories need help.</div>
                 </div>
 
@@ -333,6 +344,7 @@ const S = {
     bar: { height: 5, background: '#eef0f4', borderRadius: 3, marginTop: 5, width: '100%' },
     barFill: { height: 5, background: '#667eea', borderRadius: 3 },
     note: { fontSize: 12, color: '#8e9eab', marginTop: 10 },
+    moreBtn: { marginTop: 10, padding: '7px 14px', border: '1px solid #d0d5dd', borderRadius: 8, background: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#344054' },
     overlay: { position: 'fixed', inset: 0, background: 'rgba(16,24,40,0.55)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 },
     modal: { background: '#fff', borderRadius: 14, padding: 20, width: '100%', maxWidth: 820, maxHeight: '86vh', overflowY: 'auto' },
     mHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
