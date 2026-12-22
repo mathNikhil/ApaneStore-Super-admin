@@ -107,7 +107,10 @@ const CategoryInsights = ({ tenants, stores }) => {
 
             <div style={S.grid}>
                 <div style={S.card}>
-                    <div style={S.cardTitle}>Tenants by business category <span style={S.muted}>({data.tenantTotal})</span></div>
+                    <div style={S.cardHead}>
+                        <div style={S.cardTitleBare}>Tenants by business category <span style={S.muted}>({data.tenantTotal})</span></div>
+                        <button type="button" data-testid="qa-view-tenants" style={S.qaBtn} onClick={() => navigate('/tenants')}>👥 View Tenants</button>
+                    </div>
                     <table style={S.table}>
                         <thead><tr>
                             <th style={S.th}>Category</th><th style={S.thR}>Tenants</th>
@@ -153,7 +156,10 @@ const CategoryInsights = ({ tenants, stores }) => {
                 </div>
 
                 <div style={S.card}>
-                    <div style={S.cardTitle}>Stores by type <span style={S.muted}>({data.storeTotal})</span></div>
+                    <div style={S.cardHead}>
+                        <div style={S.cardTitleBare}>Stores by type <span style={S.muted}>({data.storeTotal})</span></div>
+                        <button type="button" data-testid="qa-view-stores" style={S.qaBtn} onClick={() => navigate('/stores')}>🏪 View Stores</button>
+                    </div>
                     <table style={S.table}>
                         <thead><tr>
                             <th style={S.th}>Store type</th><th style={S.thR}>Stores</th><th style={S.thR}>Published</th><th style={S.thR}>Draft</th><th style={S.thR}>🎯 Target</th>
@@ -335,6 +341,9 @@ const S = {
     grid: { display: 'grid', gridTemplateColumns: '3fr 2.2fr', gap: 18, alignItems: 'start' },
     card: { border: '1px solid #eef0f4', borderRadius: 12, padding: 14 },
     cardTitle: { fontWeight: 700, marginBottom: 8 },
+    cardHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 8, flexWrap: 'wrap' },
+    cardTitleBare: { fontWeight: 700 },
+    qaBtn: { padding: '7px 14px', border: '1px solid #d7dbe3', borderRadius: 8, background: '#fafafa', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#1a1a2e', whiteSpace: 'nowrap' },
     muted: { color: '#8e9eab', fontSize: 12, fontWeight: 400 },
     table: { width: '100%', borderCollapse: 'collapse', fontSize: 14 },
     th: { textAlign: 'left', padding: '8px 6px', color: '#8e9eab', fontSize: 12, borderBottom: '1px solid #eef0f4' },

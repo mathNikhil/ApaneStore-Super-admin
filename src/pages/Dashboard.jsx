@@ -139,20 +139,6 @@ const Dashboard = () => {
                 </div>
 
                 <CategoryInsights tenants={tenantList} stores={storeList} />
-
-                <div style={styles.quickActions}>
-                    <h3>⚡ Quick Actions</h3>
-                    <div style={styles.actionsGrid}>
-                        <button style={styles.actionBtn} onClick={() => navigate('/tenants')}>
-                            <span style={{fontSize:'28px',display:'block'}}>👥</span>
-                            View Tenants
-                        </button>
-                        <button style={styles.actionBtn} onClick={() => navigate('/stores')}>
-                            <span style={{fontSize:'28px',display:'block'}}>🏪</span>
-                            View Stores
-                        </button>
-                    </div>
-                </div>
             </div>
         </div>
     );
@@ -167,9 +153,6 @@ const styles = {
     iconBox: { width: '56px', height: '56px', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' },
     statValue: { fontSize: '28px', fontWeight: 'bold', color: '#1a1a2e' },
     statLabel: { fontSize: '14px', color: '#8e9eab' },
-    quickActions: { background: 'white', padding: '24px', borderRadius: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' },
-    actionsGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginTop: '16px' },
-    actionBtn: { padding: '20px', border: '2px solid #f0f2f5', borderRadius: '12px', background: '#fafafa', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
     loading: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' },
     spinner: { width: '40px', height: '40px', border: '4px solid #f3f3f3', borderTop: '4px solid #667eea', borderRadius: '50%', animation: 'spin 1s linear infinite' },
 };
