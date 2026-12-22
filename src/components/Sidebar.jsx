@@ -15,18 +15,21 @@ const Sidebar = () => {
 
     const isActive = (path) => location.pathname === path;
 
+    // Three groups, separated by a thin line: manage / money / settings.
     const navItems = [
         { path: '/dashboard', icon: '⊞', label: 'Dashboard' },
         { path: '/tenants', icon: '👤', label: 'Tenants' },
         { path: '/stores', icon: '🏪', label: 'Stores' },
         { path: '/whatsapp-market', icon: '💬', label: 'WhatsApp Market' },
-        { path: '/pricing-plans', icon: '📋', label: 'Pricing Plans' },
-        { path: '/payment-gateway', icon: '🔐', label: 'Payment Gateway' },
-        { path: '/terms-acceptances', icon: '📄', label: 'Terms Acceptances' },
+        { divider: true },
         { path: '/revenue', icon: '📈', label: 'Revenue' },
-        { path: '/billing-settings', icon: '🧾', label: 'Billing Settings' },
-        { path: '/seo-settings', icon: '🔍', label: 'SEO & SMO Settings' },
+        { path: '/pricing-plans', icon: '📋', label: 'Pricing Plans' },
         { path: '/platform-coupons', icon: '🎟️', label: 'Platform Coupons' },
+        { path: '/payment-gateway', icon: '🔐', label: 'Payment Gateway' },
+        { path: '/billing-settings', icon: '🧾', label: 'Billing Settings' },
+        { divider: true },
+        { path: '/terms-acceptances', icon: '📄', label: 'Terms Acceptances' },
+        { path: '/seo-settings', icon: '🔍', label: 'SEO & SMO Settings' },
     ];
 
     return (
@@ -44,7 +47,9 @@ const Sidebar = () => {
 
             {/* Nav */}
             <nav style={styles.nav}>
-                {navItems.map(item => (
+                {navItems.map((item, i) => item.divider ? (
+                    <div key={'d' + i} data-testid="nav-divider" style={styles.divider} />
+                ) : (
                     <Link
                         key={item.path}
                         to={item.path}
@@ -130,6 +135,12 @@ const styles = {
         flexDirection: 'column',
         gap: '2px',
         overflowY: 'auto',
+    },
+    divider: {
+        height: '1px',
+        background: 'rgba(255,255,255,0.08)',
+        margin: '8px 12px',
+        flexShrink: 0,
     },
     navLink: {
         color: '#9ca3af',
