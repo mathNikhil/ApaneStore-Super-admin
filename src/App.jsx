@@ -10,6 +10,7 @@ import PricingPlans from './pages/PricingPlans';
 import PaymentGateway from './pages/PaymentGateway';
 import TermsAcceptances from './pages/TermsAcceptances';
 import Revenue from './pages/Revenue';
+import Performance from './pages/Performance';
 import BillingSettings from './pages/BillingSettings';
 import SeoSettings from './pages/SeoSettings';
 import WhatsAppMarket from './pages/WhatsAppMarket';
@@ -59,6 +60,7 @@ const App = () => {
                     element={isAuthenticated ? <TermsAcceptances /> : <Navigate to="/login" />} 
                 />
                 <Route path="/revenue" element={isAuthenticated ? <Revenue /> : <Navigate to="/login" />} />
+                <Route path="/performance" element={isAuthenticated ? <Performance /> : <Navigate to="/login" />} />
                 <Route path="/billing-settings" element={isAuthenticated ? <BillingSettings /> : <Navigate to="/login" />} />
                 <Route path="/seo-settings" element={isAuthenticated ? <SeoSettings /> : <Navigate to="/login" />} />
                 <Route path="/platform-coupons" element={isAuthenticated ? <PlatformCoupons /> : <Navigate to="/login" />} />

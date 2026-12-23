@@ -21,6 +21,7 @@ const Sidebar = () => {
         { path: '/tenants', icon: '👤', label: 'Tenants' },
         { path: '/stores', icon: '🏪', label: 'Stores' },
         { path: '/whatsapp-market', icon: '💬', label: 'WhatsApp Market' },
+        { path: '/performance', icon: '📊', label: 'Performance' },
         { divider: true },
         { path: '/revenue', icon: '📈', label: 'Revenue' },
         { path: '/pricing-plans', icon: '📋', label: 'Pricing Plans' },
