@@ -173,6 +173,108 @@ function MarketingPages({ range }) {
   );
 }
 
+function ButtonTracking({ range }) {
+  const [catalog, setCatalog] = useState([]);
+  const [report, setReport] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(null);
+  const [q, setQ] = useState('');
+
+  const load = useCallback(() => {
+    setLoading(true); setErr('');
+    const token = localStorage.getItem('adminToken');
+    Promise.all([
+      fetch(`${API_BASE_URL}/api/admin/analytics/button-catalog`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+      fetch(`${API_BASE_URL}/api/admin/analytics/button-report?range=${range}`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+    ])
+      .then(([cat, rep]) => {
+        if (cat.success) setCatalog(cat.data); else setErr(cat.error || 'Could not load the button list.');
+        if (rep.success) setReport(rep.data.buttons);
+      })
+      .catch(() => setErr('Could not load button tracking.'))
+      .finally(() => setLoading(false));
+  }, [range]);
+  useEffect(() => { load(); }, [load]);
+
+  const toggle = (key, enabled) => {
+    setSaving(key);
+    const token = localStorage.getItem('adminToken');
+    fetch(`${API_BASE_URL}/api/admin/analytics/button-config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ key, enabled }),
+    })
+      .then(r => r.json())
+      .then(res => { if (res.success) load(); })
+      .finally(() => setSaving(null));
+  };
+
+  const reportByKey = {};
+  report.forEach(r => { reportByKey[r.button_key] = r; });
+  const filtered = catalog.filter(b => !q || (b.label || '').toLowerCase().includes(q.toLowerCase()) || (b.button_key || '').includes(q.toLowerCase()));
+
+  if (loading) return <div style={styles.card}>Loading…</div>;
+  if (err) return <div style={{ ...styles.card, color: '#c62828' }}>{err}</div>;
+
+  return (
+    <div style={styles.card} data-testid="button-tracking-card">
+      <h3 style={{ margin: 0, fontSize: 16 }}>Button tracking</h3>
+      <p style={{ color: '#8e9eab', fontSize: 13, margin: '4px 0 16px' }}>
+        Every button in the store builder shows up here automatically, just by being clicked once — nothing is tracked until you switch it on below.
+        Once on: click count, click rate (% of tenants on that step who clicked it), rage clicks (3+ rapid clicks — usually frustration), and dead clicks (clicked, nothing visibly happened).
+      </p>
+      <input
+        placeholder="Search button name…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        style={{ width: '100%', maxWidth: 320, padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13, marginBottom: 12 }}
+      />
+      {!catalog.length && <p style={{ color: '#8e9eab', fontSize: 13 }}>No buttons discovered yet — this fills in as tenants use the store builder.</p>}
+      {!!catalog.length && (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th style={styles.th}>Track</th>
+                <th style={styles.th}>Button</th>
+                <th style={styles.th}>Step</th>
+                <th style={styles.th}>Clicks</th>
+                <th style={styles.th}>Click rate</th>
+                <th style={styles.th}>Rage clicks</th>
+                <th style={styles.th}>Dead clicks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((b) => {
+                const r = reportByKey[b.button_key];
+                return (
+                  <tr key={b.button_key}>
+                    <td style={styles.td}>
+                      <input
+                        type="checkbox"
+                        checked={!!b.enabled}
+                        disabled={saving === b.button_key}
+                        onChange={(e) => toggle(b.button_key, e.target.checked)}
+                      />
+                    </td>
+                    <td style={styles.td}>{b.label || b.button_key}</td>
+                    <td style={styles.td}>{b.step ?? '—'}</td>
+                    <td style={styles.td}>{b.enabled ? nf.format(r?.clicks || 0) : '—'}</td>
+                    <td style={styles.td}>{b.enabled && r?.clickRatePct != null ? `${r.clickRatePct}%` : '—'}</td>
+                    <td style={{ ...styles.td, color: (r?.rage_clicks || 0) > 0 ? '#c62828' : undefined }}>{b.enabled ? nf.format(r?.rage_clicks || 0) : '—'}</td>
+                    <td style={{ ...styles.td, color: (r?.dead_clicks || 0) > 0 ? '#c62828' : undefined }}>{b.enabled ? nf.format(r?.dead_clicks || 0) : '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const Performance = () => {
   const navigate = useNavigate();
   const [range, setRange] = useState('30d');
@@ -198,6 +300,7 @@ const Performance = () => {
         </div>
 
         <BuilderFunnel range={range} />
+        <ButtonTracking range={range} />
         <MarketingPages range={range} />
       </div>
     </div>
