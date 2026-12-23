@@ -270,6 +270,10 @@ function ButtonTracking({ range }) {
   const [saving, setSaving] = useState(null);
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('all');
+  const [buttonKey, setButtonKey] = useState('all');
+  // Picking a page/step clears whichever single button was selected for the PREVIOUS page/step —
+  // it can't still apply once the list underneath it has changed.
+  const onGroupChange = (g) => { setGroup(g); setButtonKey('all'); };
 
   const load = useCallback(() => {
     setLoading(true); setErr('');
@@ -303,8 +307,11 @@ function ButtonTracking({ range }) {
 
   const reportByKey = {};
   report.forEach(r => { reportByKey[r.button_key] = r; });
-  const filtered = catalog
-    .filter(b => group === 'all' || groupOf(b) === group)
+  // Page/step narrows the list first; Button then narrows it to one row — same two-step pick
+  // (page, then button on it) you'd use to configure tracking for just that one thing.
+  const inGroup = catalog.filter(b => group === 'all' || groupOf(b) === group);
+  const filtered = inGroup
+    .filter(b => buttonKey === 'all' || b.button_key === buttonKey)
     .filter(b => !q || (b.label || '').toLowerCase().includes(q.toLowerCase()) || (b.button_key || '').includes(q.toLowerCase()));
 
   if (loading) return <div style={styles.card}>Loading…</div>;
@@ -321,9 +328,16 @@ function ButtonTracking({ range }) {
         clicks — usually frustration), and dead clicks (clicked, nothing visibly happened).
       </p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-        <select value={group} onChange={(e) => setGroup(e.target.value)}
+        <select value={group} onChange={(e) => onGroupChange(e.target.value)}
           style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13 }}>
           {GROUPS.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
+        </select>
+        <select value={buttonKey} onChange={(e) => setButtonKey(e.target.value)}
+          disabled={group === 'all'}
+          title={group === 'all' ? 'Pick a page or step first' : ''}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13, minWidth: 200, opacity: group === 'all' ? 0.5 : 1 }}>
+          <option value="all">{group === 'all' ? 'All buttons' : 'All buttons on this page'}</option>
+          {inGroup.map(b => <option key={b.button_key} value={b.button_key}>{b.label || b.button_key}</option>)}
         </select>
         <input
           placeholder="Search button name…"
@@ -496,7 +510,7 @@ const Performance = () => {
       <Sidebar />
       <div className="main-content" style={styles.main}>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ margin: 0 }}>📊 Performance</h1>
+          <h1 style={{ margin: 0 }}>📊 Performance report</h1>
           <p style={{ color: '#8e9eab', marginTop: 4 }}>Store builder drop-off, and traffic + signups on your marketing pages</p>
         </div>
 

@@ -21,7 +21,6 @@ const Sidebar = () => {
         { path: '/tenants', icon: '👤', label: 'Tenants' },
         { path: '/stores', icon: '🏪', label: 'Stores' },
         { path: '/whatsapp-market', icon: '💬', label: 'WhatsApp Market' },
-        { path: '/performance', icon: '📊', label: 'Performance' },
         { divider: true },
         { path: '/revenue', icon: '📈', label: 'Revenue' },
         { path: '/pricing-plans', icon: '📋', label: 'Pricing Plans' },
@@ -30,6 +29,7 @@ const Sidebar = () => {
         { path: '/billing-settings', icon: '🧾', label: 'Billing Settings' },
         { divider: true },
         { path: '/terms-acceptances', icon: '📄', label: 'Terms Acceptances' },
+        { path: '/performance', icon: '📊', label: 'Performance report' },
         { path: '/seo-settings', icon: '🔍', label: 'SEO & SMO Settings' },
     ];
 
