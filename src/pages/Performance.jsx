@@ -269,7 +269,7 @@ function ButtonTracking({ range }) {
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(null);
   const [q, setQ] = useState('');
-  const [group, setGroup] = useState('all');
+  const [group, setGroup] = useState('page:login');
   const [buttonKey, setButtonKey] = useState('all');
   // Picking a page/step clears whichever single button was selected for the PREVIOUS page/step —
   // it can't still apply once the list underneath it has changed.
@@ -468,8 +468,8 @@ function TaggedLinks({ range }) {
                   <th style={styles.th}>Link</th>
                   <th style={styles.th}>Where</th>
                   <th style={styles.th}>Type</th>
-                  <th style={styles.th}>Visits</th>
-                  <th style={styles.th}>Signups</th>
+                  <th style={styles.th}>Unique visits</th>
+                  <th style={styles.th}>Repeat visits</th>
                 </tr>
               </thead>
               <tbody>
@@ -483,8 +483,8 @@ function TaggedLinks({ range }) {
                     </td>
                     <td style={styles.td}>{DEST_OPTIONS.find(([v]) => v === l.destination)?.[1] || l.destination}</td>
                     <td style={styles.td}>{l.platform} · {ROLE_OPTIONS.find(([v]) => v === l.role)?.[1] || l.role}</td>
-                    <td style={styles.td}>{nf.format(l.visits)}</td>
-                    <td style={styles.td}>{nf.format(l.signups)}</td>
+                    <td style={styles.td}>{nf.format(l.unique_visits)}</td>
+                    <td style={styles.td}>{nf.format(l.repeat_visits)}</td>
                   </tr>
                 ))}
               </tbody>
