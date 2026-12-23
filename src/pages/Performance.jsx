@@ -275,6 +275,125 @@ function ButtonTracking({ range }) {
   );
 }
 
+const PLATFORM_OPTIONS = ['Instagram', 'Facebook', 'WhatsApp', 'Other'];
+const ROLE_OPTIONS = [['influencer', 'Influencer'], ['ad', 'Ad'], ['post', 'Post']];
+const DEST_OPTIONS = [['home', 'Home page'], ['aboutus', 'About Us page']];
+
+function TaggedLinks({ range }) {
+  const [links, setLinks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState('');
+  const [form, setForm] = useState({ platform: 'Instagram', role: 'influencer', name: '', destination: 'home' });
+
+  const load = useCallback(() => {
+    setLoading(true); setErr('');
+    const token = localStorage.getItem('adminToken');
+    fetch(`${API_BASE_URL}/api/admin/analytics/tagged-links?range=${range}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => r.json())
+      .then(res => { if (res.success) setLinks(res.data.links); else setErr(res.error || 'Could not load.'); })
+      .catch(() => setErr('Could not load tagged links.'))
+      .finally(() => setLoading(false));
+  }, [range]);
+  useEffect(() => { load(); }, [load]);
+
+  const create = (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    setCreating(true);
+    const token = localStorage.getItem('adminToken');
+    fetch(`${API_BASE_URL}/api/admin/analytics/tagged-links`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(form),
+    })
+      .then(r => r.json())
+      .then(res => {
+        if (res.success) { setForm((f) => ({ ...f, name: '' })); load(); }
+        else setErr(res.error || 'Could not create that link.');
+      })
+      .catch(() => setErr('Could not create that link.'))
+      .finally(() => setCreating(false));
+  };
+
+  const copy = (slug, link) => {
+    navigator.clipboard?.writeText(link).then(() => {
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug(''), 1500);
+    }).catch(() => {});
+  };
+
+  return (
+    <div style={styles.card} data-testid="tagged-links-card">
+      <h3 style={{ margin: 0, fontSize: 16 }}>Influencers, ads and posts</h3>
+      <p style={{ color: '#8e9eab', fontSize: 13, margin: '4px 0 16px' }}>
+        Instagram and Facebook often hide where a visit came from. To count them for sure, give each influencer or ad its own link.
+      </p>
+
+      <form onSubmit={create} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+        <select value={form.platform} onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value }))}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13 }}>
+          {PLATFORM_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+        <select value={form.role} onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13 }}>
+          {ROLE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <input
+          placeholder="Name, e.g. riya or diwali-sale"
+          value={form.name}
+          onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          style={{ flex: '1 1 220px', padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13 }}
+        />
+        <select value={form.destination} onChange={(e) => setForm((f) => ({ ...f, destination: e.target.value }))}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13 }}>
+          {DEST_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <button type="submit" disabled={creating || !form.name.trim()} style={styles.btn(true)}>
+          {creating ? 'Creating…' : '+ Create link'}
+        </button>
+      </form>
+
+      {err && <p style={{ color: '#c62828', fontSize: 13 }}>{err}</p>}
+      {loading ? <p style={{ color: '#8e9eab', fontSize: 13 }}>Loading…</p> : (
+        !links.length ? <p style={{ color: '#8e9eab', fontSize: 13 }}>No tagged link has been created yet.</p> : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={styles.th}>Link name</th>
+                  <th style={styles.th}>Link</th>
+                  <th style={styles.th}>Where</th>
+                  <th style={styles.th}>Type</th>
+                  <th style={styles.th}>Visits</th>
+                  <th style={styles.th}>Signups</th>
+                </tr>
+              </thead>
+              <tbody>
+                {links.map((l) => (
+                  <tr key={l.slug}>
+                    <td style={styles.td}>{l.name}</td>
+                    <td style={styles.td}>
+                      <button onClick={() => copy(l.slug, l.link)} style={{ border: 'none', background: 'none', color: '#1565c0', cursor: 'pointer', fontSize: 13, padding: 0 }}>
+                        {copiedSlug === l.slug ? 'Copied!' : l.link.replace('https://', '')}
+                      </button>
+                    </td>
+                    <td style={styles.td}>{DEST_OPTIONS.find(([v]) => v === l.destination)?.[1] || l.destination}</td>
+                    <td style={styles.td}>{l.platform} · {ROLE_OPTIONS.find(([v]) => v === l.role)?.[1] || l.role}</td>
+                    <td style={styles.td}>{nf.format(l.visits)}</td>
+                    <td style={styles.td}>{nf.format(l.signups)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
 const Performance = () => {
   const navigate = useNavigate();
   const [range, setRange] = useState('30d');
@@ -301,6 +420,7 @@ const Performance = () => {
 
         <BuilderFunnel range={range} />
         <ButtonTracking range={range} />
+        <TaggedLinks range={range} />
         <MarketingPages range={range} />
       </div>
     </div>
