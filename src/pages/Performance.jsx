@@ -173,6 +173,95 @@ function MarketingPages({ range }) {
   );
 }
 
+// Groups shown in the page/step picker — order matches the real tenant journey, login to sign out.
+const GROUPS = [
+  { key: 'all', label: 'All pages & steps' },
+  { key: 'page:login', label: 'Login' },
+  { key: 'page:aboutus', label: 'About Us' },
+  { key: 'page:onboarding', label: 'Onboarding' },
+  { key: 'page:profile', label: 'Profile / Logout' },
+  { key: 'page:dashboard', label: 'Dashboard & store cards' },
+  { key: 'step:1', label: 'Store Builder — Step 1: Brand' },
+  { key: 'step:2', label: 'Store Builder — Step 2: Products' },
+  { key: 'step:3', label: 'Store Builder — Step 3: Cart & Delivery' },
+  { key: 'step:4', label: 'Store Builder — Step 4: Payment' },
+  { key: 'step:5', label: 'Store Builder — Step 5: Addresses' },
+  { key: 'step:6', label: 'Store Builder — Step 6: Orders' },
+  { key: 'step:7', label: 'Store Builder — Step 7: Profile & checks' },
+  { key: 'step:8', label: 'Store Builder — Step 8: Returns' },
+  { key: 'page:publish-domain', label: 'Publish — Domain' },
+  { key: 'page:publish-hosting', label: 'Publish — Hosting' },
+  { key: 'page:publish-own-hosting', label: 'Publish — Own Hosting' },
+  { key: 'page:publish-dns', label: 'Publish — DNS' },
+  { key: 'page:publish-quick-confirm', label: 'Publish — Confirm' },
+];
+function groupOf(b) { return b.step != null ? `step:${b.step}` : `page:${b.page_key}`; }
+function groupLabel(g) { return (GROUPS.find(x => x.key === g) || {}).label || g; }
+
+// datetime-local <-> ISO helpers (datetime-local has no timezone; treat it as the browser's local time)
+function toLocalInputValue(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fromLocalInputValue(v) { return v ? new Date(v).toISOString() : null; }
+
+function scheduleStatus(b) {
+  if (!b.enabled) return { text: 'Off', color: '#8e9eab' };
+  const now = Date.now();
+  if (b.start_at && now < new Date(b.start_at).getTime()) return { text: 'Starts later', color: '#b45309' };
+  if (b.end_at && now > new Date(b.end_at).getTime()) return { text: 'Ended — data kept', color: '#8e9eab' };
+  return { text: 'Tracking now', color: '#1a7f37' };
+}
+
+function ButtonRow({ b, r, onSave, saving }) {
+  const [enabled, setEnabled] = useState(!!b.enabled);
+  const [startAt, setStartAt] = useState(toLocalInputValue(b.start_at));
+  const [endAt, setEndAt] = useState(toLocalInputValue(b.end_at));
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    setEnabled(!!b.enabled); setStartAt(toLocalInputValue(b.start_at)); setEndAt(toLocalInputValue(b.end_at)); setDirty(false);
+  }, [b.enabled, b.start_at, b.end_at]);
+  const status = scheduleStatus(b);
+  const markDirty = (fn) => (v) => { fn(v); setDirty(true); };
+
+  return (
+    <tr>
+      <td style={styles.td}>
+        <input type="checkbox" checked={enabled} onChange={(e) => markDirty(setEnabled)(e.target.checked)} />
+      </td>
+      <td style={styles.td}>
+        {b.label || b.button_key}
+        <div style={{ fontSize: 11, color: '#c2c8cf' }}>{b.button_key}</div>
+      </td>
+      <td style={styles.td}>{groupLabel(groupOf(b))}</td>
+      <td style={styles.td}>
+        <input type="datetime-local" value={startAt} onChange={(e) => markDirty(setStartAt)(e.target.value)}
+          style={{ fontSize: 12, padding: '4px 6px', borderRadius: 6, border: '1px solid #d9dde2' }} />
+      </td>
+      <td style={styles.td}>
+        <input type="datetime-local" value={endAt} onChange={(e) => markDirty(setEndAt)(e.target.value)}
+          style={{ fontSize: 12, padding: '4px 6px', borderRadius: 6, border: '1px solid #d9dde2' }} />
+      </td>
+      <td style={{ ...styles.td, color: status.color, fontWeight: 600, fontSize: 12 }}>{status.text}</td>
+      <td style={styles.td}>{b.enabled ? nf.format(r?.clicks || 0) : '—'}</td>
+      <td style={styles.td}>{b.enabled && r?.clickRatePct != null ? `${r.clickRatePct}%` : '—'}</td>
+      <td style={{ ...styles.td, color: (r?.rage_clicks || 0) > 0 ? '#c62828' : undefined }}>{b.enabled ? nf.format(r?.rage_clicks || 0) : '—'}</td>
+      <td style={{ ...styles.td, color: (r?.dead_clicks || 0) > 0 ? '#c62828' : undefined }}>{b.enabled ? nf.format(r?.dead_clicks || 0) : '—'}</td>
+      <td style={styles.td}>
+        <button
+          disabled={!dirty || saving === b.button_key}
+          onClick={() => onSave(b.button_key, enabled, fromLocalInputValue(startAt), fromLocalInputValue(endAt))}
+          style={{ ...styles.btn(false), opacity: (!dirty || saving === b.button_key) ? 0.4 : 1, cursor: (!dirty || saving === b.button_key) ? 'default' : 'pointer' }}
+        >
+          {saving === b.button_key ? 'Saving…' : 'Save'}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
 function ButtonTracking({ range }) {
   const [catalog, setCatalog] = useState([]);
   const [report, setReport] = useState([]);
@@ -180,6 +269,7 @@ function ButtonTracking({ range }) {
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(null);
   const [q, setQ] = useState('');
+  const [group, setGroup] = useState('all');
 
   const load = useCallback(() => {
     setLoading(true); setErr('');
@@ -197,22 +287,25 @@ function ButtonTracking({ range }) {
   }, [range]);
   useEffect(() => { load(); }, [load]);
 
-  const toggle = (key, enabled) => {
+  // Each button keeps its own schedule — per the owner's call, no bulk/shared scheduling here.
+  const saveOne = (key, enabled, startAt, endAt) => {
     setSaving(key);
     const token = localStorage.getItem('adminToken');
     fetch(`${API_BASE_URL}/api/admin/analytics/button-config`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ key, enabled }),
+      body: JSON.stringify({ key, enabled, startAt, endAt }),
     })
       .then(r => r.json())
-      .then(res => { if (res.success) load(); })
+      .then(res => { if (res.success) load(); else setErr(res.error || 'Could not save that.'); })
       .finally(() => setSaving(null));
   };
 
   const reportByKey = {};
   report.forEach(r => { reportByKey[r.button_key] = r; });
-  const filtered = catalog.filter(b => !q || (b.label || '').toLowerCase().includes(q.toLowerCase()) || (b.button_key || '').includes(q.toLowerCase()));
+  const filtered = catalog
+    .filter(b => group === 'all' || groupOf(b) === group)
+    .filter(b => !q || (b.label || '').toLowerCase().includes(q.toLowerCase()) || (b.button_key || '').includes(q.toLowerCase()));
 
   if (loading) return <div style={styles.card}>Loading…</div>;
   if (err) return <div style={{ ...styles.card, color: '#c62828' }}>{err}</div>;
@@ -221,52 +314,47 @@ function ButtonTracking({ range }) {
     <div style={styles.card} data-testid="button-tracking-card">
       <h3 style={{ margin: 0, fontSize: 16 }}>Button tracking</h3>
       <p style={{ color: '#8e9eab', fontSize: 13, margin: '4px 0 16px' }}>
-        Every button in the store builder shows up here automatically, just by being clicked once — nothing is tracked until you switch it on below.
-        Once on: click count, click rate (% of tenants on that step who clicked it), rage clicks (3+ rapid clicks — usually frustration), and dead clicks (clicked, nothing visibly happened).
+        Every button and toggle from login to sign-out is listed here already — pick a page or step below,
+        switch tracking on for whatever you want to watch, and optionally give it a start and end time.
+        After the end time, new clicks stop being collected but nothing already recorded is deleted.
+        Once on: click count, click rate (% of tenants on that step who clicked it), rage clicks (3+ rapid
+        clicks — usually frustration), and dead clicks (clicked, nothing visibly happened).
       </p>
-      <input
-        placeholder="Search button name…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        style={{ width: '100%', maxWidth: 320, padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13, marginBottom: 12 }}
-      />
-      {!catalog.length && <p style={{ color: '#8e9eab', fontSize: 13 }}>No buttons discovered yet — this fills in as tenants use the store builder.</p>}
-      {!!catalog.length && (
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+        <select value={group} onChange={(e) => setGroup(e.target.value)}
+          style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13 }}>
+          {GROUPS.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
+        </select>
+        <input
+          placeholder="Search button name…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          style={{ flex: '1 1 220px', maxWidth: 320, padding: '8px 12px', borderRadius: 8, border: '1px solid #d9dde2', fontSize: 13 }}
+        />
+      </div>
+      {!filtered.length && <p style={{ color: '#8e9eab', fontSize: 13 }}>Nothing matches that page/step and search.</p>}
+      {!!filtered.length && (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
                 <th style={styles.th}>Track</th>
-                <th style={styles.th}>Button</th>
-                <th style={styles.th}>Step</th>
+                <th style={styles.th}>Button / toggle</th>
+                <th style={styles.th}>Page / step</th>
+                <th style={styles.th}>Start</th>
+                <th style={styles.th}>End</th>
+                <th style={styles.th}>Status</th>
                 <th style={styles.th}>Clicks</th>
                 <th style={styles.th}>Click rate</th>
                 <th style={styles.th}>Rage clicks</th>
                 <th style={styles.th}>Dead clicks</th>
+                <th style={styles.th}></th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((b) => {
-                const r = reportByKey[b.button_key];
-                return (
-                  <tr key={b.button_key}>
-                    <td style={styles.td}>
-                      <input
-                        type="checkbox"
-                        checked={!!b.enabled}
-                        disabled={saving === b.button_key}
-                        onChange={(e) => toggle(b.button_key, e.target.checked)}
-                      />
-                    </td>
-                    <td style={styles.td}>{b.label || b.button_key}</td>
-                    <td style={styles.td}>{b.step ?? '—'}</td>
-                    <td style={styles.td}>{b.enabled ? nf.format(r?.clicks || 0) : '—'}</td>
-                    <td style={styles.td}>{b.enabled && r?.clickRatePct != null ? `${r.clickRatePct}%` : '—'}</td>
-                    <td style={{ ...styles.td, color: (r?.rage_clicks || 0) > 0 ? '#c62828' : undefined }}>{b.enabled ? nf.format(r?.rage_clicks || 0) : '—'}</td>
-                    <td style={{ ...styles.td, color: (r?.dead_clicks || 0) > 0 ? '#c62828' : undefined }}>{b.enabled ? nf.format(r?.dead_clicks || 0) : '—'}</td>
-                  </tr>
-                );
-              })}
+              {filtered.map((b) => (
+                <ButtonRow key={b.button_key} b={b} r={reportByKey[b.button_key]} onSave={saveOne} saving={saving} />
+              ))}
             </tbody>
           </table>
         </div>
